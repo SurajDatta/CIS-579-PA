@@ -86,18 +86,159 @@ def depthFirstSearch(problem: SearchProblem):
     print("Is the start a goal?", problem.isGoalState(problem.getStartState()))
     print("Start's successors:", problem.getSuccessors(problem.getStartState()))
     """
-    "*** YOUR CODE HERE ***"
-    util.raiseNotDefined()
+
+    stack_ds = util.Stack()
+
+    start_state = problem.getStartState()
+    stack_ds.push((start_state, []))
+
+    visited_nodes = set()
+
+    while stack_ds.isEmpty() == False:
+        popped_item = stack_ds.pop()
+    
+        current_state = popped_item[0]
+        path = popped_item[1]
+
+        if problem.isGoalState(current_state):
+                return path
+
+        if current_state not in visited_nodes:
+            visited_nodes.add(current_state)
+
+            next_state_list = problem.getSuccessors(current_state)
+
+            for i in range(len(next_state_list)):
+                current_triple = next_state_list[i]
+                next_state = current_triple[0]
+                action = current_triple[1]
+                cost = current_triple[2] 
+
+                if (next_state in visited_nodes) == False:
+
+                    new_path = list(path)
+                    new_path.append(action)
+                    
+                    stack_ds.push((next_state, new_path))
+
+    return[]
 
 def breadthFirstSearch(problem: SearchProblem):
     """Search the shallowest nodes in the search tree first."""
     "*** YOUR CODE HERE ***"
-    util.raiseNotDefined()
+
+    start = problem.getStartState()
+
+    queue_ds = [(start, [])]
+
+    start_state = problem.getStartState()
+    queue_ds.push((start_state, []))
+
+    visited_nodes = set()
+
+    while queue_ds.isEmpty() == False:
+        popped_item = queue_ds.pop()
+    
+        current_state = popped_item[0]
+        path = popped_item[1]
+
+        if problem.isGoalState(current_state):
+                return path
+
+        if current_state not in visited_nodes:
+            visited_nodes.add(current_state)
+
+            next_state_list = problem.getSuccessors(current_state)
+
+            for i in range(len(next_state_list)):
+                current_triple = next_state_list[i]
+                next_state = current_triple[0]
+                action = current_triple[1]
+                cost = current_triple[2] 
+
+                if (next_state in visited_nodes) == False:
+
+                    new_path = list(path)
+                    new_path.append(action)
+                    
+                    queue_ds.push((next_state, new_path))
+
+    return []
+
+
+
 
 def uniformCostSearch(problem: SearchProblem):
     """Search the node of least total cost first."""
     "*** YOUR CODE HERE ***"
-    util.raiseNotDefined()
+
+    pqueue_ds = util.PriorityQueue()
+
+    start_state = problem.getStartState()
+    
+    pqueue_ds.push((start_state, [], 0), 0)
+    visited_nodes = {}
+
+    while pqueue_ds.isEmpty() == False:
+        popped = pqueue_ds.pop()
+
+        current_state = popped[0]
+        path = popped[1]
+        current_cost = popped[2]
+
+        if problem.isGoalState(current_state):
+            return path
+
+        if (current_state in visited_nodes) == False or (current_cost < visited_nodes[current_state]):
+            
+            visited_nodes[current_state] = current_cost
+
+            next_states = problem.getSuccessors(current_state)
+
+            for i in range(len(next_states)):
+                current_triple = next_states[i]
+                next_state = current_triple[0]
+                action = current_triple[1]
+                cost = current_triple[2] 
+
+
+                new_path = list(path)
+                new_path.append(action)
+                
+                new_cost = current_cost + cost
+                
+                pqueue_ds.push((next_state, new_path, new_cost), new_cost)
+
+    return []
+
+def greedyBestFirstSearch(problem: SearchProblem, heuristic=nullHeuristic):
+   
+    pqueue_ds = util.PriorityQueue()
+
+    start_state = problem.getStartState()
+    
+    init_h_cost = heuristic(start_state, problem)
+    
+    pqueue_ds.push((start_state, [], 0), init_h_cost)
+    visited_nodes = {}
+
+    while pqueue_ds.isEmpty() == False:
+        popped = pqueue_ds.pop()
+        current_state = popped[0]
+        path = popped[1]
+        current_cost = popped[2]
+
+        if problem.isGoalState(current_state):
+            return path
+
+        if (current_state in visited_nodes) == False or (current_cost < visited_nodes[current_state]):
+            
+            visited_nodes[current_state] = current_cost
+
+            next_states = problem.getSuccessors(current_state)
+            for i in range(len(next_states)):
+                current_triple = next_states[i]
+
 
 def nullHeuristic(state, problem=None):
     """
@@ -109,11 +250,105 @@ def nullHeuristic(state, problem=None):
 def aStarSearch(problem: SearchProblem, heuristic=nullHeuristic):
     """Search the node that has the lowest combined cost and heuristic first."""
     "*** YOUR CODE HERE ***"
-    util.raiseNotDefined()
 
+    pqueue_ds = util.PriorityQueue()
+
+    start_state = problem.getStartState()
+    
+
+    init_fn_cost = 0 + heuristic(start_state, problem)
+    
+
+    pqueue_ds.push((start_state, [], 0), init_fn_cost)
+    visited_nodes = {}
+
+    while pqueue_ds.isEmpty() == False:
+        popped = pqueue_ds.pop()
+        current_state = popped[0]
+        path = popped[1]
+        current_cost = popped[2]
+
+        if problem.isGoalState(current_state):
+            return path
+
+        if (current_state in visited_nodes) == False or (current_cost < visited_nodes[current_state]):
+            
+            visited_nodes[current_state] = current_cost
+
+            next_states = problem.getSuccessors(current_state)
+
+            for i in range(len(next_states)):
+                current_triple = next_states[i]
+                next_state = current_triple[0]
+                action = current_triple[1]
+                cost = current_triple[2] 
+
+                new_cost = current_cost + cost
+
+                if (next_state in visited_nodes) == False or (new_cost < visited_nodes[next_state]):
+
+                    new_path = list(path)
+                    new_path.append(action)
+                    
+                    fn_cost = new_cost + heuristic(next_state, problem)
+                    
+                    pqueue_ds.push((next_state, new_path, new_cost), fn_cost)
+
+    return []
+
+def manhattanDistanceHeuristic(state, problem=None):
+    goal_pos = {
+        1: (0, 0), 2: (0, 1), 3: (0, 2),
+        8: (1, 0), 0: (1, 1), 4: (1, 2),
+        7: (2, 0), 6: (2, 1), 5: (2, 2)
+    }
+    
+    total_distance = 0
+    
+    for i in range(3):
+        for j in range(3):
+            tile_value = state.cells[i][j]
+            
+            if tile_value != 0:
+
+                target_pos = goal_pos[tile_value]
+                target_i = target_pos[0]
+                target_j = target_pos[1]
+                
+                i_diff = abs(i - target_i)
+                j_diff = abs(j - target_j)
+                
+                total_distance = total_distance + i_diff + j_diff
+                
+    return total_distance
+
+def misplacedTilesHeuristic(state, problem=None):
+    goal_pos = {
+        1: (0, 0), 2: (0, 1), 3: (0, 2),
+        8: (1, 0), 0: (1, 1), 4: (1, 2),
+        7: (2, 0), 6: (2, 1), 5: (2, 2)
+    }
+    
+    misplaced_tiles = 0
+    
+    for i in range(3):
+        for j in range(3):
+            tile_value = state.cells[i][j]
+
+            if tile_value != 0:
+                
+                target_pos = goal_pos[tile_value]
+                target_i = target_pos[0]
+                target_j = target_pos[1]
+                
+                if i != target_i or j != target_j:
+                    misplaced_tiles = misplaced_tiles + 1
+                    
+    return misplaced_tiles
 
 # Abbreviations
 bfs = breadthFirstSearch
 dfs = depthFirstSearch
 astar = aStarSearch
 ucs = uniformCostSearch
+gbfs = greedyBestFirstSearch
