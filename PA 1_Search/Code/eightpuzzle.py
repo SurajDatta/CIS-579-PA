@@ -14,6 +14,9 @@
 
 import search
 import random
+import sys
+import time
+import ast
 
 # Module Classes
 
@@ -191,15 +194,18 @@ class EightPuzzleSearchProblem(search.SearchProblem):
 
       Each state is represented by an instance of an eightPuzzle.
     """
-    def __init__(self,puzzle):
+    def __init__(self, puzzle, goal=None):
         "Creates a new EightPuzzleSearchProblem which stores search information."
         self.puzzle = puzzle
+        self.goal = goal
 
     def getStartState(self):
-        return puzzle
+        return self.puzzle
 
     def isGoalState(self,state):
-        return state.isGoal()
+        if self.goal is None:
+            return state.isGoal()
+        return state == self.goal
 
     def getSuccessors(self,state):
         """
@@ -263,19 +269,80 @@ def createRandomEightPuzzle(moves=100):
     return puzzle
 
 if __name__ == '__main__':
-    puzzle = createRandomEightPuzzle(25)
-    print('A random puzzle:')
-    print(puzzle)
 
-    problem = EightPuzzleSearchProblem(puzzle)
-    path = search.breadthFirstSearch(problem)
-    print('BFS found a path of %d moves: %s' % (len(path), str(path)))
-    curr = puzzle
-    i = 1
-    for a in path:
-        curr = curr.result(a)
-        print('After %d move%s: %s' % (i, ("", "s")[i>1], a))
-        print(curr)
+    if len(sys.argv) > 1 and sys.argv[1] == 'search':
+        searchAlgorithm = sys.argv[2]
+        
+        raw_init = sys.argv[4].replace('-', '0')
+        init_grid = ast.literal_eval(raw_init)
+        init_flat = []
+        for i in init_grid:
+            for j in i:
+                init_flat.append(j)
+                
+        puzzle = EightPuzzleState(init_flat)
 
-        input("Press return for the next state...")   # wait for key stroke
-        i += 1
+        goal = None
+        if len(sys.argv) > 6:
+            raw_goal = sys.argv[6].replace('-', '0')
+            goal_grid = ast.literal_eval(raw_goal)
+            goal_flat = []
+            for i in goal_grid:
+                goal_flat.extend(i)
+            goal = EightPuzzleState(goal_flat)
+
+        problem = EightPuzzleSearchProblem(puzzle, goal)
+        
+        heuristic_str = sys.argv[8] if len(sys.argv) > 8 else "none"
+        
+        start_time = time.time()
+        
+        if searchAlgorithm == "BFS":
+            path, nodes_expanded = search.breadthFirstSearch(problem)
+
+        elif searchAlgorithm == "DFS":
+            path, nodes_expanded = search.depthFirstSearch(problem)
+
+        elif searchAlgorithm == "UCS":
+            path, nodes_expanded = search.uniformCostSearch(problem)
+
+        elif searchAlgorithm == "IDS":
+            path, nodes_expanded = search.iterativeDeepeningSearch(problem)
+
+        else:
+            heuristic_func = search.misplacedTilesHeuristic if heuristic_str == "misplaced" else search.manhattanDistanceHeuristic
+            if searchAlgorithm == "GBS":
+                path, nodes_expanded = search.greedyBestFirstSearch(problem, heuristic_func)
+            elif searchAlgorithm == "A*":
+                path, nodes_expanded = search.aStarSearch(problem, heuristic_func)
+
+        end_time = time.time()
+        time_taken = end_time - start_time
+        
+        if heuristic_str == "none":
+            filename = 'output_%s.txt' % searchAlgorithm
+        else:
+            filename = 'output_%s_%s.txt' % (searchAlgorithm, heuristic_str)
+            
+        with open(filename, 'w') as f:
+            f.write('%s\n**********\n' % searchAlgorithm)
+
+            f.write('Path:\n\n')
+            
+            curr = puzzle
+            f.write('Initial State:\n%s\n' % str(curr))
+            
+            for a in path:
+                curr = curr.result(a)
+                f.write('\n   | \n   V  (Move: %s)\n\n' % a)
+
+                f.write('%s\n' % str(curr))
+                
+            #f.write('Path: %s\n' % path_output)
+            f.write('Path cost: %d\n' % len(path))
+            f.write('Depth of Tree: %d\n' % len(path))
+            f.write('Time taken to run: %.5f seconds\n' % time_taken)
+            f.write('# of nodes expanded: %d\n' % nodes_expanded)
+            
+        print('Completed %s' % filename)
+            
